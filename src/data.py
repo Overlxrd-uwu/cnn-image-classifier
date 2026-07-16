@@ -1,9 +1,12 @@
-"""Data loading and preprocessing for the Fashion-MNIST classifier.
+"""Data loading and preprocessing for the CIFAR-10 benchmark.
 
-Fashion-MNIST (Xiao, Rasul & Vollgraf, 2017) is a public benchmark dataset
-released by Zalando Research under the MIT licence: 70,000 grayscale 28x28
-images of clothing items in 10 classes (60,000 train / 10,000 test). Keras
-downloads it automatically on first use, so no manual data setup is needed.
+CIFAR-10 (Krizhevsky, 2009) is a public benchmark dataset: 60,000 colour
+32x32 images in 10 classes (50,000 train / 10,000 test). Keras downloads it
+automatically on first use, so no manual data setup is needed.
+
+The CNN consumes the images as (32, 32, 3) tensors, preserving spatial
+structure; the Random Forest and MLP baselines consume the same images
+flattened to 3,072-dimensional vectors (see ``flatten``).
 """
 
 from __future__ import annotations
@@ -12,27 +15,35 @@ import numpy as np
 from sklearn.model_selection import train_test_split
 from tensorflow import keras
 
-IMAGE_SHAPE = (28, 28, 1)
+IMAGE_SHAPE = (32, 32, 3)
 NUM_CLASSES = 10
 
 CLASS_NAMES = [
-    "T-shirt/top",
-    "Trouser",
-    "Pullover",
-    "Dress",
-    "Coat",
-    "Sandal",
-    "Shirt",
-    "Sneaker",
-    "Bag",
-    "Ankle boot",
+    "Airplane",
+    "Automobile",
+    "Bird",
+    "Cat",
+    "Deer",
+    "Dog",
+    "Frog",
+    "Horse",
+    "Ship",
+    "Truck",
 ]
 
 
 def _preprocess(images: np.ndarray) -> np.ndarray:
-    """Scale pixel values to [0, 1] and add the single channel axis."""
-    images = images.astype("float32") / 255.0
-    return np.expand_dims(images, axis=-1)
+    """Scale pixel values to [0, 1]."""
+    return images.astype("float32") / 255.0
+
+
+def flatten(images: np.ndarray) -> np.ndarray:
+    """Flatten (n, 32, 32, 3) image tensors to (n, 3072) feature vectors.
+
+    Used for the models that cannot exploit spatial structure (Random
+    Forest, MLP); the CNN keeps the original tensor layout.
+    """
+    return images.reshape(images.shape[0], -1)
 
 
 def _stratified_subset(x: np.ndarray, y: np.ndarray, n: int, seed: int):
@@ -50,23 +61,27 @@ def load_data(
     smoke_train: int = 600,
     smoke_test: int = 200,
 ):
-    """Load Fashion-MNIST and return train / validation / test splits.
+    """Load CIFAR-10 and return train / validation / test splits.
 
     Args:
         val_fraction: Fraction of the training data held out for validation
             (split is stratified by class).
         seed: Random seed for the validation split and smoke subsampling.
         smoke: If True, work on a tiny class-balanced subset so the whole
-            pipeline runs in seconds (used by ``python -m src.train --smoke``).
+            pipeline runs in minutes (used by ``python -m src.train --smoke``).
         smoke_train: Training subset size when ``smoke`` is True.
         smoke_test: Test subset size when ``smoke`` is True.
 
     Returns:
         ``(x_train, y_train), (x_val, y_val), (x_test, y_test)`` where images
-        are float32 arrays of shape (n, 28, 28, 1) scaled to [0, 1] and labels
+        are float32 arrays of shape (n, 32, 32, 3) scaled to [0, 1] and labels
         are integer arrays of shape (n,).
     """
-    (x_train, y_train), (x_test, y_test) = keras.datasets.fashion_mnist.load_data()
+    (x_train, y_train), (x_test, y_test) = keras.datasets.cifar10.load_data()
+
+    # CIFAR-10 labels arrive as (n, 1) column vectors; flatten to (n,).
+    y_train = y_train.reshape(-1)
+    y_test = y_test.reshape(-1)
 
     if smoke:
         x_train, y_train = _stratified_subset(x_train, y_train, smoke_train, seed)

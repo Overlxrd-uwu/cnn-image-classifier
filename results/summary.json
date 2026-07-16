@@ -1,0 +1,22 @@
+{
+  "dataset": "CIFAR-10",
+  "seed": 42,
+  "smoke": false,
+  "results": {
+    "Random Forest": {
+      "val_accuracy": 0.464,
+      "test_accuracy": 0.4627,
+      "runtime_seconds": 20.82523979999678
+    },
+    "MLP": {
+      "val_accuracy": 0.5013999938964844,
+      "test_accuracy": 0.507099986076355,
+      "runtime_seconds": 92.56901779999316
+    },
+    "CNN": {
+      "val_accuracy": 0.8579999804496765,
+      "test_accuracy": 0.8421000242233276,
+      "runtime_seconds": 1556.3954038999946
+    }
+  }
+}
